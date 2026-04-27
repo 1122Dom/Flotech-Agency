@@ -20,6 +20,7 @@ const initialState: FormState = {
 export function MultiStepLeadForm() {
   const [step, setStep] = useState(0);
   const [form, setForm] = useState<FormState>(initialState);
+  const [loading, setLoading] = useState(false);
   const progress = ((step + 1) / leadFormSteps.length) * 100;
 
   function update<K extends keyof FormState>(key: K, value: FormState[K]) {
@@ -104,17 +105,33 @@ export function MultiStepLeadForm() {
         </button>
         <button
           type="button"
-          onClick={() => {
+          onClick={async () => {
             if (step < leadFormSteps.length - 1) {
               setStep((current) => current + 1);
               return;
             }
-            setForm(initialState);
-            setStep(0);
+            try {
+              setLoading(true);
+              const res = await fetch('/api/inquiry', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(form),
+              });
+              if (!res.ok) throw new Error('Network response was not ok');
+              alert('Inquiry submitted. We will contact you shortly.');
+              setForm(initialState);
+              setStep(0);
+            } catch (err) {
+              console.error(err);
+              alert('Failed to submit inquiry. Please try again later.');
+            } finally {
+              setLoading(false);
+            }
           }}
-          className="rounded-full bg-[var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4a8fff]"
+          disabled={loading}
+          className="rounded-full bg-[var(--accent-strong)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[#4a8fff] disabled:opacity-60"
         >
-          {step === leadFormSteps.length - 1 ? "Submit Inquiry" : "Continue"}
+          {loading ? 'Sending...' : step === leadFormSteps.length - 1 ? 'Submit Inquiry' : 'Continue'}
         </button>
       </div>
     </div>

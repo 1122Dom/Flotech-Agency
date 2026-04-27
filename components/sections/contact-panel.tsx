@@ -1,7 +1,32 @@
+"use client";
 import Link from "next/link";
+import { useState } from "react";
 import { Container } from "@/components/shared/container";
 
 export function ContactPanel() {
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    const formData = new FormData(e.currentTarget as HTMLFormElement);
+    const payload = Object.fromEntries(formData as any);
+    try {
+      setLoading(true);
+      const res = await fetch("/api/inquiry", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      if (!res.ok) throw new Error("Network response was not ok");
+      alert("Inquiry sent — we'll be in touch.");
+      (e.currentTarget as HTMLFormElement).reset();
+    } catch (err) {
+      console.error(err);
+      alert("Failed to send inquiry. Please email hello@flotechagency.com");
+    } finally {
+      setLoading(false);
+    }
+  }
   return (
     <Container className="grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
       <div className="glass-panel rounded-[32px] p-7">
@@ -22,7 +47,7 @@ export function ContactPanel() {
         </Link>
       </div>
 
-      <form className="glass-panel rounded-[32px] p-7">
+      <form className="glass-panel rounded-[32px] p-7" onSubmit={handleSubmit}>
         <div className="grid gap-5 md:grid-cols-2">
           <Field label="Name" type="text" placeholder="Your full name" />
           <Field label="Email" type="email" placeholder="you@business.com" />
@@ -39,9 +64,10 @@ export function ContactPanel() {
         </div>
         <button
           type="submit"
-          className="mt-6 inline-flex rounded-full bg-[var(--accent-strong)] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#4a8fff]"
+          disabled={loading}
+          className="mt-6 inline-flex rounded-full bg-[var(--accent-strong)] px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-[#4a8fff] disabled:opacity-60"
         >
-          Send Inquiry
+          {loading ? "Sending..." : "Send Inquiry"}
         </button>
       </form>
     </Container>
